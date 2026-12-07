@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PT. Ultra Jaya - FEFO & Multi-Warehouse Intelligence Dashboard</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root{--background:#f8fafc;--foreground:#0f172a;--card:#ffffff;--border:#e2e8f0;--muted-foreground:#64748b}
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(150, 150, 150, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(150, 150, 150, 0.4);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
+
+  <!-- TOP APP BAR -->
+  <header class="border-b border-[var(--border)] bg-[var(--card)]/95 backdrop-blur sticky top-0 z-30 px-5 py-3 transition-colors shadow-xs">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+      
+      <!-- Brand & Company Identification -->
+      <div class="flex items-center gap-3.5">
+        <div class="h-10 w-10 rounded-xl bg-blue-600 flex items-center justify-center text-white font-black text-lg shadow-sm shadow-blue-600/30">
+          UJ
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-base tracking-tight text-[var(--foreground)]">PT. Ultra Jaya Milk Industry Tbk</span>
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-blue-500/10 text-blue-500 border border-blue-500/20">WMS · FEFO Engine</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">Food & Beverage Manufacturing · Multi-Warehouse & Traceability System</p>
+        </div>
+
+        <div class="hidden lg:flex items-center h-6 border-l border-[var(--border)] mx-1"></div>
+
+        <!-- Facility Quick Switcher -->
+        <div class="hidden lg:flex items-center gap-2 text-xs text-[var(--muted-foreground)] bg-[var(--background)] px-2.5 py-1.5 rounded-lg border border-[var(--border)]">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="font-medium text-[var(--foreground)]">4 Fasilitas Terhubung:</span>
+          <span class="text-blue-500 font-semibold">Padalarang (Pusat)</span>
+        </div>
+      </div>
+
+      <!-- Quick Search Bar -->
+      <div class="flex-1 max-w-sm hidden md:block">
+        <div class="relative">
+          <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input 
+            type="text" 
+            id="global-search"
+            oninput="handleGlobalSearch(this.value)"
+            placeholder="Cari Batch FEFO, Produk (Ultra Milk, Teh Kotak...), Gudang..." 
+            class="w-full pl-9 pr-8 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] placeholder-[var(--muted-foreground)] focus:outline-none focus:ring-1 focus:ring-blue-500"
+          />
+          <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono border border-[var(--border)] px-1 rounded text-[var(--muted-foreground)]">⌘K</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons & Staff Profile -->
+      <div class="flex items-center gap-2.5">
+        
+        <!-- FEFO Quick Dispatch Button -->
+        <button 
+          onclick="openFefoAssistant()" 
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-sm shadow-emerald-600/20 transition-all active:scale-95">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <span>Asisten Pengeluaran FEFO</span>
+        </button>
+
+        <!-- New Movement Button -->
+        <button 
+          onclick="openMovementModal()" 
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm shadow-blue-600/20 transition-all active:scale-95">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          <span>Catat Mutasi</span>
+        </button>
+
+        <!-- Current Staff Badge (from STAFF table) -->
+        <div class="flex items-center gap-2 pl-2 border-l border-[var(--border)]">
+          <div class="w-8 h-8 rounded-full bg-blue-500/20 border border-blue-500/30 text-blue-600 flex items-center justify-center font-bold text-xs">
+            HP
+          </div>
+          <div class="hidden sm:block text-left">
+            <div class="text-xs font-semibold text-[var(--foreground)] leading-none">Hendra Pratama</div>
+            <div class="text-[10px] text-[var(--muted-foreground)] mt-0.5">Warehouse Lead · Padalarang</div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS -->
+  <nav class="border-b border-[var(--border)] bg-[var(--card)]/60 px-5 sticky top-[57px] z-20 backdrop-blur">
+    <div class="max-w-7xl mx-auto flex gap-1 overflow-x-auto text-xs font-medium py-1.5">
+      <button onclick="switchTab('overview')" id="tab-btn-overview" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-blue-600 bg-blue-500/10 font-bold transition-all">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+        <span>Ringkasan Eksekutif & FEFO</span>
+      </button>
+
+      <button onclick="switchTab('inventory')" id="tab-btn-inventory" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--card)] transition-all">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" /></svg>
+        <span>Pelacakan Batch & Stok Gudang</span>
+        <span id="low-stock-count-badge" class="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500/10 text-amber-500 font-bold border border-amber-500/20">2 Near Expiry</span>
+      </button>
+
+      <button onclick="switchTab('movements')" id="tab-btn-movements" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--card)] transition-all">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
+        <span>Audit Trail Mutasi (Traceability)</span>
+      </button>
+
+      <button onclick="switchTab('warehouses')" id="tab-btn-warehouses" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--card)] transition-all">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+        <span>Multi-Warehouse Tracking</span>
+      </button>
+
+      <button onclick="switchTab('transformation')" id="tab-btn-transformation" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--card)] transition-all">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+        <span>Solusi ERD vs Masalah Legacy</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-5 space-y-6">
+
+    <!-- URGENT FEFO & SPOILAGE PREVENTION BANNER -->
+    <div id="urgent-alert" class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+      <div class="flex items-start sm:items-center gap-3">
+        <div class="p-2 rounded-lg bg-amber-500/20 flex-shrink-0 mt-0.5 sm:mt-0">
+          <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-xs uppercase tracking-wider bg-amber-500 text-white px-1.5 py-0.2 rounded">Prioritas FEFO Tertinggi</span>
+            <span class="text-xs text-[var(--muted-foreground)]">Pencegahan Kerugian Produk Susu & Minuman</span>
+          </div>
+          <p class="text-xs text-[var(--foreground)] mt-1">
+            Batch <strong>BTH-2026-UMC-018</strong> (<span class="text-blue-500 font-semibold">Ultra Milk Cokelat 250ml</span>) di <em>Hub Logistik Cakung</em> memiliki sisa masa simpan <strong>14 Hari</strong> (Kadaluarsa: 23 Sep 2026). Segera terbitkan sebelum batch baru!
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 flex-shrink-0">
+        <button onclick="dispatchSpecificBatch(202)" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white transition-colors shadow-sm flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+          <span>Terbitkan Batch Ini (FEFO)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 1: OVERVIEW & FEFO EXECUTIVE SUMMARY -->
+    <!-- ========================================================================= -->
+    <div id="view-overview" class="space-y-6">
+      
+      <!-- Top 4 KPI Metrics Aligned with PT Ultra Jaya Goals -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        
+        <!-- Metric 1: Total Valuasi Inventaris -->
+        <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-sm hover:border-blue-500/50 transition-colors">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Valuasi Stok Aktif</span>
+            <span class="p-1.5 rounded-lg bg-blue-500/10 text-blue-500">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            </span>
+          </div>
+          <div class="mt-3">
+            <div class="text-2xl font-bold tracking-tight text-[var(--foreground)]" id="kpi-valuation">Rp 8.420.500.000</div>
+            <div class="flex items-center gap-1.5 mt-1 text-xs">
+              <span class="text-emerald-500 font-semibold flex items-center">↑ 100% Terlacak</span>
+              <span class="text-[var(--muted-foreground)]">dari 4 gudang terpisah</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metric 2: Waste Prevention via FEFO -->
+        <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-sm hover:border-emerald-500/50 transition-colors">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Efisiensi Pencegahan Waste (FEFO)</span>
+            <span class="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            </span>
+          </div>
+          <div class="mt-3">
+            <div class="text-2xl font-bold tracking-tight text-emerald-500">99.4%</div>
+            <div class="flex items-center gap-1 mt-1 text-xs text-[var(--muted-foreground)]">
+              <span>Hanya <strong>0.6%</strong> potensi rusak (Turun 92% vs legacy)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metric 3: Batch Menjelang Kadaluarsa & Stok Kritis -->
+        <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-sm hover:border-amber-500/50 transition-colors">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Peringatan Batch & Stok Kritis</span>
+            <span class="p-1.5 rounded-lg bg-amber-500/10 text-amber-500">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+            </span>
+          </div>
+          <div class="mt-3">
+            <div class="text-2xl font-bold tracking-tight text-amber-500">2 Batch <span class="text-sm font-normal text-rose-500 font-semibold">· 1 Stok &lt; Min</span></div>
+            <div class="flex items-center gap-1.5 mt-1 text-xs">
+              <button onclick="filterInventory('NEAR_EXPIRY')" class="text-blue-500 hover:underline font-medium">Buka antrean FEFO →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metric 4: Traceability & Mutasi Hari Ini -->
+        <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-sm hover:border-blue-500/50 transition-colors">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Pergerakan Stok Hari Ini</span>
+            <span class="p-1.5 rounded-lg bg-blue-500/10 text-blue-500">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
+            </span>
+          </div>
+          <div class="mt-3">
+            <div class="text-2xl font-bold tracking-tight text-[var(--foreground)]" id="kpi-movements-today">24 Log Mutasi</div>
+            <div class="flex items-center gap-1.5 mt-1 text-xs text-[var(--muted-foreground)]">
+              <span class="text-emerald-500 font-medium">12 Masuk</span> · <span class="text-rose-500 font-medium">8 Keluar</span> · <span class="text-blue-500 font-medium">4 Antar Gudang</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Main Visual Grid: Multi-Warehouse & FEFO Expiry Radar -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Left: Multi-Warehouse Capacity & Stock Balance (2 cols) -->
+        <div class="lg:col-span-2 p-5 rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="font-bold text-sm text-[var(--foreground)]">Distribusi Multi-Gudang (Multi-Warehouse Stock Tracking)</h2>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-500 border border-blue-500/20">Goal 1 Terpenuhi</span>
+              </div>
+              <p class="text-xs text-[var(--muted-foreground)]">Monitoring stok fisik terpecah di 4 fasilitas operasional PT. Ultra Jaya</p>
+            </div>
+            <button onclick="switchTab('warehouses')" class="text-xs text-blue-500 hover:underline font-semibold">Buka Detail Fasilitas →</button>
+          </div>
+
+          <!-- Warehouse progress cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1" id="warehouse-mini-cards">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Product Category Breakdown -->
+          <div class="pt-3 border-t border-[var(--border)]">
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span class="font-medium text-[var(--foreground)]">Komposisi Inventaris per Kategori (PT. Ultra Jaya)</span>
+              <span class="text-[var(--muted-foreground)]">Total 142.800 Unit / Liter</span>
+            </div>
+            <div class="h-3 w-full rounded-full overflow-hidden flex bg-[var(--border)]/40">
+              <div class="bg-blue-600 h-full" style="width: 42%;" title="Susu UHT (42%)"></div>
+              <div class="bg-emerald-600 h-full" style="width: 25%;" title="Minuman Teh & Sehat (25%)"></div>
+              <div class="bg-amber-500 h-full" style="width: 20%;" title="Bahan Baku Susu Segar (20%)"></div>
+              <div class="bg-purple-600 h-full" style="width: 13%;" title="Kemasan Aseptik Tetra Pak (13%)"></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5 text-[11px] text-[var(--muted-foreground)]">
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-600"></span>Susu UHT (Ultra Milk & Mimi): 42%</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>Teh Kotak & Sari Kacang Ijo: 25%</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Bahan Baku Susu Segar: 20%</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-purple-600"></span>Kemasan Tetra Pak: 13%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Recent Traceability Stream (Audit Trail) -->
+        <div class="p-5 rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-sm flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="font-bold text-sm text-[var(--foreground)]">Log Mutasi Terkini</h2>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">Goal 3: Traceability</span>
+                </div>
+                <p class="text-xs text-[var(--muted-foreground)]">Pencatatan pergerakan barang & penanggung jawab</p>
+              </div>
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-500">Real-time</span>
+            </div>
+
+            <div class="mt-3.5 space-y-2.5" id="recent-movements-stream">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <button onclick="switchTab('movements')" class="w-full py-2 text-xs font-bold rounded-lg border border-[var(--border)] hover:bg-[var(--background)] text-[var(--foreground)] transition-colors text-center">
+            Buka Riwayat Mutasi Lengkap →
+          </button>
+        </div>
+
+      </div>
+
+      <!-- FEFO Priority Matrix Table -->
+      <div class="p-5 rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="font-bold text-sm text-[var(--foreground)]">Antrean Penerbitan Berbasis FEFO (First-Expired, First-Out Queue)</h2>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-500 border border-amber-500/20">Goal 2 & 4: Minimize Waste</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)]">Batch terurut otomatis berdasarkan tanggal kadaluarsa terdekat untuk diprioritaskan keluar lebih dahulu</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openFefoAssistant()" class="text-xs px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <span>Kalkulator FEFO Otomatis</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase tracking-wider font-semibold">
+                <th class="py-2.5 px-3">Urutan FEFO</th>
+                <th class="py-2.5 px-3">No. Batch</th>
+                <th class="py-2.5 px-3">Produk PT. Ultra Jaya</th>
+                <th class="py-2.5 px-3">Lokasi Gudang</th>
+                <th class="py-2.5 px-3 text-right">Stok Fisik</th>
+                <th class="py-2.5 px-3">Tgl Kadaluarsa</th>
+                <th class="py-2.5 px-3">Sisa Hari (Countdown)</th>
+                <th class="py-2.5 px-3">Status FEFO</th>
+                <th class="py-2.5 px-3 text-center">Tindakan Cepat</th>
+              </tr>
+            </thead>
+            <tbody id="overview-fefo-tbody" class="divide-y divide-[var(--border)]">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 2: INVENTARIS & BATCH TRACKING (GOAL 1 & 2) -->
+    <!-- ========================================================================= -->
+    <div id="view-inventory" class="hidden space-y-4">
+      
+      <!-- Filter Bar -->
+      <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-sm space-y-3">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          
+          <div class="relative flex-1 max-w-sm">
+            <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input 
+              type="text" 
+              id="inv-search-input"
+              oninput="applyInventoryFilters()"
+              placeholder="Cari batch, produk Ultra Jaya, supplier..." 
+              class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-blue-500"
+            />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Warehouse Filter -->
+            <select id="inv-filter-warehouse" onchange="applyInventoryFilters()" class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-blue-500">
+              <option value="ALL">Semua Fasilitas Gudang</option>
+              <option value="1">Pabrik Utama Padalarang</option>
+              <option value="2">Hub Distribusi Cakung (Jakarta)</option>
+              <option value="3">Depo Logistik Surabaya</option>
+              <option value="4">Cold Tank Lembang (Susu Segar)</option>
+            </select>
+
+            <!-- Category Filter -->
+            <select id="inv-filter-category" onchange="applyInventoryFilters()" class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-blue-500">
+              <option value="ALL">Semua Kategori</option>
+              <option value="1">Susu UHT (Ultra Milk)</option>
+              <option value="2">Minuman Teh & Sehat</option>
+              <option value="3">Bahan Baku Olahan Susu</option>
+              <option value="4">Kemasan Aseptik</option>
+            </select>
+
+            <!-- Status Filter -->
+            <select id="inv-filter-status" onchange="applyInventoryFilters()" class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-blue-500">
+              <option value="ALL">Semua Status FEFO</option>
+              <option value="NEAR_EXPIRY">⚠️ Near Expiry (&lt; 30 Hari)</option>
+              <option value="MID_EXPIRY">⏳ Warning Expiry (&lt; 60 Hari)</option>
+              <option value="LOW_STOCK">🔴 Stok Kritis (&lt; Min Level)</option>
+              <option value="ACTIVE">🟢 Status Aman / Normal</option>
+            </select>
+
+            <button onclick="resetInventoryFilters()" class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+              Reset Filter
+            </button>
+          </div>
+
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] pt-2 border-t border-[var(--border)]">
+          <div>Menampilkan <strong id="inv-filtered-count" class="text-[var(--foreground)]">0</strong> batch inventaris multi-gudang</div>
+          <div class="flex items-center gap-3 text-[11px]">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Aman: 7</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span> FEFO Priority: 2</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span> Reorder Kritis: 1</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inventory Data Table -->
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead class="bg-[var(--background)] border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase font-semibold">
+              <tr>
+                <th class="py-3 px-3.5">Kode Batch</th>
+                <th class="py-3 px-3.5">Produk PT. Ultra Jaya</th>
+                <th class="py-3 px-3.5">Kategori</th>
+                <th class="py-3 px-3.5">Lokasi Gudang</th>
+                <th class="py-3 px-3.5 text-right">Stok Fisik</th>
+                <th class="py-3 px-3.5 text-right">Min. Level</th>
+                <th class="py-3 px-3.5">Pemasok / Asal Batch</th>
+                <th class="py-3 px-3.5">Tgl Produksi</th>
+                <th class="py-3 px-3.5">Tgl Kadaluarsa (EXP)</th>
+                <th class="py-3 px-3.5">Status FEFO</th>
+                <th class="py-3 px-3.5 text-center">Aksi Cepat</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-full-tbody" class="divide-y divide-[var(--border)]">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 3: AUDIT TRAIL MUTASI STOK (GOAL 3) -->
+    <!-- ========================================================================= -->
+    <div id="view-movements" class="hidden space-y-4">
+      
+      <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-[var(--muted-foreground)] mr-1">Tipe Mutasi:</span>
+          <button onclick="filterMovementType('ALL')" id="mov-filter-all" class="mov-filter-btn text-xs px-3 py-1 rounded-lg bg-blue-600 text-white font-semibold">Semua</button>
+          <button onclick="filterMovementType('INBOUND')" id="mov-filter-inbound" class="mov-filter-btn text-xs px-3 py-1 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">📥 Inbound (Pabrik / Peternak)</button>
+          <button onclick="filterMovementType('OUTBOUND')" id="mov-filter-outbound" class="mov-filter-btn text-xs px-3 py-1 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">📤 Outbound (Distribusi Pasar)</button>
+          <button onclick="filterMovementType('TRANSFER')" id="mov-filter-transfer" class="mov-filter-btn text-xs px-3 py-1 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">🔄 Transfer Antar Gudang</button>
+          <button onclick="filterMovementType('ADJUSTMENT')" id="mov-filter-adj" class="mov-filter-btn text-xs px-3 py-1 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">⚖️ Penyesuaian Opname</button>
+        </div>
+
+        <button onclick="openMovementModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm self-start sm:self-auto">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          <span>Catat Mutasi Baru</span>
+        </button>
+      </div>
+
+      <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead class="bg-[var(--background)] border-b border-[var(--border)] text-[var(--muted-foreground)] uppercase font-semibold">
+              <tr>
+                <th class="py-3 px-3.5">No. Referensi Mutasi</th>
+                <th class="py-3 px-3.5">Waktu Pencatatan</th>
+                <th class="py-3 px-3.5">Tipe Pergerakan</th>
+                <th class="py-3 px-3.5">Produk & No. Batch</th>
+                <th class="py-3 px-3.5">Gudang Asal ➔ Tujuan</th>
+                <th class="py-3 px-3.5 text-right">Kuantitas</th>
+                <th class="py-3 px-3.5">Petugas Pencatat (STAFF)</th>
+                <th class="py-3 px-3.5">Catatan & Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="movements-full-tbody" class="divide-y divide-[var(--border)]">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 4: FASILITAS MULTI-GUDANG (GOAL 1) -->
+    <!-- ========================================================================= -->
+    <div id="view-warehouses" class="hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-[var(--foreground)]">Fasilitas Pergudangan PT. Ultra Jaya</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Implementasi pelacakan stok per gudang untuk memisahkan pabrik pengolahan, hub distribusi pasar, dan cold storage</p>
+        </div>
+        <span class="text-xs font-mono bg-blue-500/10 text-blue-500 border border-blue-500/20 px-2.5 py-1 rounded-lg">4 Lokasi Fasilitas</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="warehouses-detailed-grid">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 5: TRANSFORMASI ERD VS LEGACY PROBLEM -->
+    <!-- ========================================================================= -->
+    <div id="view-transformation" class="hidden space-y-6">
+      
+      <!-- Comparison Banner -->
+      <div class="p-5 rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-sm space-y-4">
+        <div>
+          <h2 class="font-bold text-base text-[var(--foreground)]">Perbandingan Skema: Tabel Tunggal Legacy vs Desain Relasional ERD Baru</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Mengapa sistem lama gagal menerapkan FEFO dan melacak multi-gudang, serta bagaimana ERD baru menyelesaikannya</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+          
+          <!-- Legacy Card -->
+          <div class="p-4 rounded-xl border border-rose-500/30 bg-rose-500/5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-rose-500 text-xs uppercase tracking-wider">❌ Sistem Lama (Single Product Table)</span>
+              <span class="text-[11px] font-mono text-rose-400">1 Tabel Tunggal</span>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[var(--background)] font-mono text-[11px] text-[var(--muted-foreground)] border border-[var(--border)]">
+              Product(product_id, name, description, category, uom, unit_price, stock)
+            </div>
+            <ul class="text-xs space-y-2 text-[var(--foreground)]">
+              <li class="flex items-start gap-2">
+                <span class="text-rose-500 font-bold">✕</span>
+                <span><strong>Stok tercampur (agregat):</strong> Kolom <code>stock</code> hanya angka tunggal. Manajemen tidak tahu stok itu ada di Pabrik Padalarang, Hub Cakung, atau Surabaya.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-rose-500 font-bold">✕</span>
+                <span><strong>Tidak ada nomor batch:</strong> Tidak bisa membedakan susu hasil produksi minggu lalu dengan produksi kemarin.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-rose-500 font-bold">✕</span>
+                <span><strong>FEFO Mustahil Dilakukan:</strong> Tidak ada atribut <code>expiry_date</code>. Produk baru sering keluar lebih dulu sementara produk lama basi di gudang (tinggi waste!).</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-rose-500 font-bold">✕</span>
+                <span><strong>Zero Traceability:</strong> Tidak ada riwayat pencatatan kapan barang masuk, keluar, atau siapa petugas yang mengeluarkan barang.</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- New ERD Card -->
+          <div class="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-emerald-500 text-xs uppercase tracking-wider">✅ Desain ERD Baru (8 Relational Tables)</span>
+              <span class="text-[11px] font-mono text-emerald-500">Normalisasi Relasional</span>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[var(--background)] font-mono text-[11px] text-emerald-500 border border-[var(--border)]">
+              WAREHOUSE ➔ INVENTORY ➔ BATCH ➔ PRODUCT ➔ STOCK_MOVEMENT
+            </div>
+            <ul class="text-xs space-y-2 text-[var(--foreground)]">
+              <li class="flex items-start gap-2">
+                <span class="text-emerald-500 font-bold">✓</span>
+                <span><strong>Multi-Warehouse Tracking:</strong> Entitas <code>WAREHOUSE</code> & <code>INVENTORY</code> memisahkan stok per gudang secara real-time.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-emerald-500 font-bold">✓</span>
+                <span><strong>Batch-Level & Expiry:</strong> Entitas <code>BATCH</code> menyimpan <code>batch_number</code>, <code>production_date</code>, dan <code>expiry_date</code> spesifik.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-emerald-500 font-bold">✓</span>
+                <span><strong>Garansi FEFO Penuh:</strong> Pengeluaran barang otomatis mengurutkan <code>expiry_date ASC</code>. Meminimalkan kerugian kedaluwarsa hingga mendekati 0%.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-emerald-500 font-bold">✓</span>
+                <span><strong>End-to-End Traceability:</strong> <code>STOCK_MOVEMENT</code> mencatat setiap liter susu masuk/keluar lengkap dengan PIC di entitas <code>STAFF</code>.</span>
+              </li>
+            </ul>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Live ERD Schema Viewer -->
+      <div class="p-5 rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-sm space-y-4">
+        <h3 class="font-bold text-sm text-[var(--foreground)]">Struktur Skema Database Relasional PT. Ultra Jaya</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          
+          <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+            <div class="font-bold text-blue-500">CATEGORY & PRODUCT</div>
+            <div class="text-[11px] text-[var(--muted-foreground)] mt-1">Master produk minuman UHT, UOM, harga satuan, dan batas stok minimum (min_stock_level).</div>
+          </div>
+
+          <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+            <div class="font-bold text-blue-500">SUPPLIER & BATCH</div>
+            <div class="text-[11px] text-[var(--muted-foreground)] mt-1">Mitra peternak susu sapi Lembang & Tetra Pak. Menyimpan lot produksi dan tanggal kedaluwarsa.</div>
+          </div>
+
+          <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+            <div class="font-bold text-blue-500">WAREHOUSE & INVENTORY</div>
+            <div class="text-[11px] text-[var(--muted-foreground)] mt-1">Menjembatani batch ke lokasi fisik gudang, memecah kuantitas stok per fasilitas secara granular.</div>
+          </div>
+
+          <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+            <div class="font-bold text-blue-500">STOCK_MOVEMENT & STAFF</div>
+            <div class="text-[11px] text-[var(--muted-foreground)] mt-1">Buku besar transaksi perpindahan barang (Inbound, Outbound, Transfer) dan petugas yang berwenang.</div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL 1: ASISTEN PENGELUARAN STOK BERBASIS FEFO (GOAL 4) -->
+  <!-- ========================================================================= -->
+  <div id="modal-fefo" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden transition-all scale-95 opacity-0 duration-200" id="modal-fefo-content">
+      
+      <div class="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-lg bg-emerald-500/10 text-emerald-500">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm text-[var(--foreground)]">Asisten Penerbitan Stok Berbasis FEFO</h3>
+            <p class="text-[11px] text-[var(--muted-foreground)]">Memilih otomatis batch dengan tanggal kadaluarsa paling awal untuk cegah waste</p>
+          </div>
+        </div>
+        <button onclick="closeFefoAssistant()" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-[var(--foreground)] mb-1">Pilih Produk Yang Dipesan *</label>
+            <select id="fefo-product-select" onchange="runFefoCalculation()" class="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:ring-1 focus:ring-emerald-500 focus:outline-none">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-[var(--foreground)] mb-1">Jumlah Order Yang Diminta *</label>
+            <div class="relative">
+              <input type="number" id="fefo-qty-input" value="1000" min="1" oninput="runFefoCalculation()" class="w-full pl-3 pr-12 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:ring-1 focus:ring-emerald-500 focus:outline-none" />
+              <span id="fefo-uom-tag" class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-[var(--muted-foreground)] uppercase">Karton</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recommendation Output Box -->
+        <div class="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              Rekomendasi Alokasi Pengambilan Batch (FEFO Optimal)
+            </span>
+            <span class="text-[10px] font-mono text-[var(--muted-foreground)]">Algoritma: Expiry Date ASC</span>
+          </div>
+
+          <div id="fefo-recommendation-list" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-[var(--border)]">
+          <button type="button" onclick="closeFefoAssistant()" class="px-4 py-2 rounded-lg border border-[var(--border)] hover:bg-[var(--background)] font-medium text-[var(--muted-foreground)]">
+            Tutup
+          </button>
+          <button type="button" onclick="executeFefoDispatch()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-sm flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            <span>Eksekusi Pengeluaran FEFO</span>
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL 2: CATAT MUTASI STOK BARU (STOCK_MOVEMENT) -->
+  <!-- ========================================================================= -->
+  <div id="modal-movement" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden transition-all scale-95 opacity-0 duration-200" id="modal-movement-content">
+      
+      <div class="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-lg bg-blue-500/10 text-blue-500">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm text-[var(--foreground)]">Form Mutasi Stok (Traceability Log)</h3>
+            <p class="text-[11px] text-[var(--muted-foreground)]">Mencatat ke tabel STOCK_MOVEMENT & memperbarui INVENTORY</p>
+          </div>
+        </div>
+        <button onclick="closeMovementModal()" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="form-stock-movement" onsubmit="submitNewMovement(event)" class="p-5 space-y-4 text-xs">
+        
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-[var(--foreground)] mb-1">Tipe Mutasi (movement_type) *</label>
+            <select id="modal-m-type" onchange="toggleWarehouseFields()" required class="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:ring-1 focus:ring-blue-500 focus:outline-none">
+              <option value="TRANSFER">TRANSFER (Antar Fasilitas Gudang)</option>
+              <option value="INBOUND">INBOUND (Penerimaan Pabrik / Peternak)</option>
+              <option value="OUTBOUND">OUTBOUND (Pengiriman Distributor)</option>
+              <option value="ADJUSTMENT">ADJUSTMENT (Koreksi Stock Opname)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium text-[var(--foreground)] mb-1">No. Referensi (reference_no)</label>
+            <input type="text" id="modal-m-ref" readonly class="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]/60 text-[var(--muted-foreground)] font-mono text-xs focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-medium text-[var(--foreground)] mb-1">Pilih Batch & Produk *</label>
+          <select id="modal-m-batch" onchange="updateSelectedBatchInfo()" required class="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:ring-1 focus:ring-blue-500 focus:outline-none">
+            <!-- Populated by JS -->
+          </select>
+          <p id="modal-batch-hint" class="text-[11px] text-[var(--muted-foreground)] mt-1">Stok tersedia: -</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3" id="warehouse-selection-row">
+          <div id="src-warehouse-col">
+            <label class="block font-medium text-[var(--foreground)] mb-1">Gudang Asal (source_warehouse_id) *</label>
+            <select id="modal-m-src" class="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:ring-1 focus:ring-blue-500 focus:outline-none">
+              <option value="1">Pabrik Padalarang (Pusat)</option>
+              <option value="2">Hub Distribusi Cakung (Jakarta)</option>
+              <option value="3">Depo Logistik Surabaya</option>
+              <option value="4">Cold Tank Lembang (Susu Segar)</option>
+            </select>
+          </div>
+          <div id="dest-warehouse-col">
+            <label class="block font-medium text-[var(--foreground)] mb-1">Gudang Tujuan (destination_warehouse_id) *</label>
+            <select id="modal-m-dest" class="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:ring-1 focus:ring-blue-500 focus:outline-none">
+              <option value="2">Hub Distribusi Cakung (Jakarta)</option>
+              <option value="1">Pabrik Padalarang (Pusat)</option>
+              <option value="3">Depo Logistik Surabaya</option>
+              <option value="4">Cold Tank Lembang (Susu Segar)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-[var(--foreground)] mb-1">Kuantitas Fisik (quantity) *</label>
+            <div class="relative">
+              <input type="number" id="modal-m-qty" required min="1" step="any" placeholder="0" class="w-full pl-3 pr-12 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:ring-1 focus:ring-blue-500 focus:outline-none" />
+              <span id="modal-uom-label" class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-[var(--muted-foreground)] uppercase">Unit</span>
+            </div>
+          </div>
+          <div>
+            <label class="block font-medium text-[var(--foreground)] mb-1">Petugas Pencatat (staff_id) *</label>
+            <select id="modal-m-staff" class="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:ring-1 focus:ring-blue-500 focus:outline-none">
+              <option value="1">Hendra Pratama (Warehouse Lead)</option>
+              <option value="2">Rian Hidayat (Dispatch Officer)</option>
+              <option value="3">Siti Rahmawati (QA & Inventory Auditor)</option>
+              <option value="4">Doni Kurniawan (Cold Chain Specialist)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-medium text-[var(--foreground)] mb-1">Catatan Traceability (notes)</label>
+          <input type="text" id="modal-m-notes" placeholder="Contoh: Pemenuhan DO Supermarket Jabodetabek atau Hasil Uji Lab" class="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:ring-1 focus:ring-blue-500 focus:outline-none" />
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-[var(--border)]">
+          <button type="button" onclick="closeMovementModal()" class="px-4 py-2 rounded-lg border border-[var(--border)] hover:bg-[var(--background)] font-medium text-[var(--muted-foreground)]">
+            Batal
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-sm flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            <span>Simpan Mutasi</span>
+          </button>
+        </div>
+
+      </form>
+
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-10 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white shadow-xl border border-slate-700 text-xs">
+    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+    <span id="toast-message">Operasi berhasil</span>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- JAVASCRIPT DATABASE ENGINE FOR PT. ULTRA JAYA -->
+  <!-- ========================================================================= -->
+  <script>
+    // Database Seed customized specifically for PT. Ultra Jaya Food & Beverage
+    const DB = {
+      CATEGORY: [
+        { category_id: 1, name: "Susu UHT Segar", description: "Produk susu cair aseptik kemasan Ultra Milk & Mimi" },
+        { category_id: 2, name: "Minuman Teh & Sehat", description: "Teh Kotak Jasmine, Lemon, dan Sari Kacang Ijo" },
+        { category_id: 3, name: "Bahan Baku Susu Segar", description: "Raw milk pasteurisasi dari peternakan sapi binaan Lembang" },
+        { category_id: 4, name: "Kemasan Aseptik Tetra Pak", description: "Material karton aseptik multi-lapis kedap udara & cahaya" }
+      ],
+      PRODUCT: [
+        { product_id: 101, category_id: 1, name: "Ultra Milk Full Cream 1000ml", description: "Susu UHT murni tanpa pengawet kemasan family", uom: "karton (12 btl)", unit_price: 216000, min_stock_level: 1500 },
+        { product_id: 102, category_id: 1, name: "Ultra Milk Cokelat 250ml", description: "Susu UHT rasa cokelat kemasan on-the-go", uom: "karton (24 btl)", unit_price: 132000, min_stock_level: 2000 },
+        { product_id: 103, category_id: 2, name: "Teh Kotak Jasmine 300ml", description: "Minuman seduhan teh melati asli berkualitas", uom: "karton (24 btl)", unit_price: 96000, min_stock_level: 1800 },
+        { product_id: 104, category_id: 2, name: "Sari Kacang Ijo 250ml", description: "Minuman sari kacang hijau bergizi tinggi", uom: "karton (24 btl)", unit_price: 110000, min_stock_level: 800 },
+        { product_id: 105, category_id: 3, name: "Susu Segar Murni (Raw Fresh Milk)", description: "Bahan baku susu segar tangki pendingin grade A", uom: "liter", unit_price: 9500, min_stock_level: 10000 },
+        { product_id: 106, category_id: 4, name: "Karton Tetra Brik Aseptic 1000ml", description: "Material gulungan kemasan aseptik steril", uom: "roll (5000 pcs)", unit_price: 1850000, min_stock_level: 50 }
+      ],
+      SUPPLIER: [
+        { supplier_id: 1, name: "Koperasi Peternak Sapi Bandung Utara (KPSBU)", contact_person: "Dadan Ramdani", phone: "+62 800-0000-0000", address: "Jalan Panorama No. 25, Lembang, Bandung Barat" },
+        { supplier_id: 2, name: "PT Tetra Pak Indonesia", contact_person: "Maya Anggraini", phone: "+62 800-0000-0000", address: "Kawasan Industri MM2100, Cikarang Barat" },
+        { supplier_id: 3, name: "PT Sari Tani Melati Nusantara", contact_person: "Bambang Soediro", phone: "+62 800-0000-0000", address: "Perkebunan Teh Rancabali, Ciwidey, Bandung" },
+        { supplier_id: 4, name: "PT Manis Indah Rafinasi", contact_person: "Suryanto", phone: "+62 800-0000-0000", address: "Kawasan Berikat Cilegon, Banten" }
+      ],
+      WAREHOUSE: [
+        { warehouse_id: 1, name: "Pabrik Utama Padalarang", location: "Jl. Raya Cimareme No. 131, Padalarang, Bandung Barat", status: "ACTIVE", capacity: 80000, occupied: 64500 },
+        { warehouse_id: 2, name: "Hub Distribusi Cakung", location: "Sentra Distribusi Modern, Cakung, Jakarta Timur", status: "ACTIVE", capacity: 50000, occupied: 41200 },
+        { warehouse_id: 3, name: "Depo Logistik Surabaya", location: "Kawasan Industri Sier, Rungkut, Surabaya", status: "ACTIVE", capacity: 40000, occupied: 23800 },
+        { warehouse_id: 4, name: "Cold Tank Facility Lembang", location: "Pusat Pengumpulan Susu Segar, Lembang, Bandung", status: "ACTIVE", capacity: 30000, occupied: 13300 }
+      ],
+      STAFF: [
+        { staff_id: 1, name: "Hendra Pratama", role: "Warehouse Lead & Supply Chain Supervisor", auth: "Full Authorization" },
+        { staff_id: 2, name: "Rian Hidayat", role: "Dispatch & Outbound Logistics Officer", auth: "Outbound & Transfer" },
+        { staff_id: 3, name: "Siti Rahmawati", role: "Quality Assurance & Inventory Auditor", auth: "Quality Inspection & FEFO" },
+        { staff_id: 4, name: "Doni Kurniawan", role: "Cold Chain Logistics Specialist", auth: "Raw Milk Inbound & Cold Storage" }
+      ],
+      BATCH: [
+        // Earliest expiry first:
+        { batch_id: 202, product_id: 102, supplier_id: 1, batch_number: "BTH-2026-UMC-018", production_date: "2026-03-25", expiry_date: "2026-09-23", status: "NEAR_EXPIRY" }, // 14 hari lagi!
+        { batch_id: 204, product_id: 104, supplier_id: 3, batch_number: "BTH-2026-SKJ-044", production_date: "2026-04-10", expiry_date: "2026-10-09", status: "NEAR_EXPIRY" }, // 30 hari lagi!
+        { batch_id: 201, product_id: 101, supplier_id: 1, batch_number: "BTH-2026-UMF-101", production_date: "2026-05-15", expiry_date: "2026-12-15", status: "ACTIVE" },
+        { batch_id: 205, product_id: 101, supplier_id: 1, batch_number: "BTH-2026-UMF-102", production_date: "2026-07-01", expiry_date: "2027-03-01", status: "ACTIVE" },
+        { batch_id: 203, product_id: 103, supplier_id: 3, batch_number: "BTH-2026-TKJ-089", production_date: "2026-06-20", expiry_date: "2027-02-20", status: "ACTIVE" },
+        { batch_id: 206, product_id: 105, supplier_id: 1, batch_number: "BTH-2026-RAW-880", production_date: "2026-09-08", expiry_date: "2026-09-12", status: "ACTIVE" }, // Raw milk short life
+        { batch_id: 207, product_id: 106, supplier_id: 2, batch_number: "BTH-2026-TET-550", production_date: "2026-05-10", expiry_date: "2028-05-10", status: "ACTIVE" },
+        { batch_id: 208, product_id: 102, supplier_id: 1, batch_number: "BTH-2026-UMC-019", production_date: "2026-07-15", expiry_date: "2027-01-15", status: "ACTIVE" }
+      ],
+      INVENTORY: [
+        { inventory_id: 501, warehouse_id: 2, batch_id: 202, quantity: 1850 }, // Ultra Milk Cokelat Batch 018 di Cakung (NEAR EXPIRY!)
+        { inventory_id: 502, warehouse_id: 1, batch_id: 202, quantity: 450 },  // Batch 018 di Padalarang
+        { inventory_id: 503, warehouse_id: 1, batch_id: 204, quantity: 720 },  // Sari Kacang Ijo di Padalarang (Min 800 -> LOW STOCK & NEAR EXP!)
+        { inventory_id: 504, warehouse_id: 1, batch_id: 201, quantity: 3200 }, // Ultra Milk Full Cream Padalarang
+        { inventory_id: 505, warehouse_id: 2, batch_id: 201, quantity: 4100 }, // Ultra Milk Full Cream Cakung
+        { inventory_id: 506, warehouse_id: 3, batch_id: 201, quantity: 2400 }, // Ultra Milk Full Cream Surabaya
+        { inventory_id: 507, warehouse_id: 1, batch_id: 205, quantity: 5500 }, // Ultra Milk Full Cream batch baru di Padalarang
+        { inventory_id: 508, warehouse_id: 1, batch_id: 203, quantity: 4800 }, // Teh Kotak Padalarang
+        { inventory_id: 509, warehouse_id: 2, batch_id: 203, quantity: 3900 }, // Teh Kotak Cakung
+        { inventory_id: 510, warehouse_id: 4, batch_id: 206, quantity: 13300 }, // Susu Murni Segar di Cold Tank Lembang
+        { inventory_id: 511, warehouse_id: 1, batch_id: 207, quantity: 75 },   // Roll Tetra Pak di Pabrik Padalarang
+        { inventory_id: 512, warehouse_id: 3, batch_id: 208, quantity: 3100 }  // Ultra Milk Cokelat batch baru di Surabaya
+      ],
+      STOCK_MOVEMENT: [
+        { movement_id: 1001, inventory_id: 501, batch_id: 202, source_warehouse_id: 2, destination_warehouse_id: null, movement_type: "OUTBOUND", quantity: 600, movement_date: "2026-09-09 14:30", reference_no: "DO-20260909-081", staff_id: 2, notes: "FEFO Dispatch prioritas ke Carrefour & Indomaret DC Jakarta" },
+        { movement_id: 1002, inventory_id: 510, batch_id: 206, source_warehouse_id: 4, destination_warehouse_id: 1, movement_type: "TRANSFER", quantity: 6000, movement_date: "2026-09-09 11:15", reference_no: "TRX-20260909-014", staff_id: 4, notes: "Transfer susu segar tangki pendingin Lembang ke Jalur Pasteurisasi Padalarang" },
+        { movement_id: 1003, inventory_id: 504, batch_id: 201, source_warehouse_id: null, destination_warehouse_id: 1, movement_type: "INBOUND", quantity: 5000, movement_date: "2026-09-09 09:00", reference_no: "INB-20260909-002", staff_id: 1, notes: "Penerimaan hasil rilis QC Line UHT 4 Pabrik Padalarang" },
+        { movement_id: 1004, inventory_id: 503, batch_id: 204, source_warehouse_id: 1, destination_warehouse_id: 3, movement_type: "TRANSFER", quantity: 300, movement_date: "2026-09-08 16:45", reference_no: "TRX-20260908-055", staff_id: 2, notes: "Pemenuhan alokasi pasar Jawa Timur via Depo Surabaya" },
+        { movement_id: 1005, inventory_id: 511, batch_id: 207, source_warehouse_id: null, destination_warehouse_id: 1, movement_type: "INBOUND", quantity: 40, movement_date: "2026-09-08 10:20", reference_no: "INB-20260908-011", staff_id: 3, notes: "Kedatangan PO #8890 Karton Aseptik dari PT Tetra Pak Indonesia" }
+      ]
+    };
+
+    // Helper functions
+    function getProduct(productId) {
+      return DB.PRODUCT.find(p => p.product_id === productId) || {};
+    }
+    function getCategory(categoryId) {
+      return DB.CATEGORY.find(c => c.category_id === categoryId) || {};
+    }
+    function getSupplier(supplierId) {
+      return DB.SUPPLIER.find(s => s.supplier_id === supplierId) || {};
+    }
+    function getWarehouse(warehouseId) {
+      return DB.WAREHOUSE.find(w => w.warehouse_id === warehouseId) || { name: "Distributor Luar / Pasar" };
+    }
+    function getBatch(batchId) {
+      return DB.BATCH.find(b => b.batch_id === batchId) || {};
+    }
+    function getStaff(staffId) {
+      return DB.STAFF.find(st => st.staff_id === staffId) || { name: "Staff Gudang", role: "Petugas" };
+    }
+    function formatRupiah(num) {
+      return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
+    }
+    function formatNumber(num) {
+      return new Intl.NumberFormat('id-ID').format(num);
+    }
+    function calculateDaysLeft(expiryDateStr) {
+      const now = new Date("2026-09-09");
+      const exp = new Date(expiryDateStr);
+      const diffTime = exp - now;
+      return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    }
+
+    // --- RENDER CONTROLLERS ---
+
+    // 1. Warehouse Mini Cards in Overview
+    function renderOverviewWarehouseCards() {
+      const container = document.getElementById('warehouse-mini-cards');
+      container.innerHTML = DB.WAREHOUSE.map(wh => {
+        const pct = Math.round((wh.occupied / wh.capacity) * 100);
+        const invInWh = DB.INVENTORY.filter(i => i.warehouse_id === wh.warehouse_id);
+        const totalUnits = invInWh.reduce((sum, i) => sum + i.quantity, 0);
+
+        return `
+          <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-blue-500/40 transition-all">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-xs text-[var(--foreground)]">${wh.name}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-500 font-bold border border-emerald-500/20">Aktif</span>
+            </div>
+            <p class="text-[11px] text-[var(--muted-foreground)] mt-0.5">${wh.location.split(',')[0]}</p>
+            <div class="mt-2.5">
+              <div class="flex items-center justify-between text-[11px] mb-1">
+                <span class="text-[var(--muted-foreground)]">Utilisasi Kapasitas</span>
+                <span class="font-bold text-[var(--foreground)]">${pct}% (${formatNumber(wh.occupied)}/${formatNumber(wh.capacity)})</span>
+              </div>
+              <div class="w-full bg-[var(--card)] h-1.5 rounded-full overflow-hidden border border-[var(--border)]">
+                <div class="${pct > 80 ? 'bg-amber-500' : 'bg-blue-600'} h-full rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </div>
+            <div class="mt-2 flex items-center justify-between text-[10px] text-[var(--muted-foreground)]">
+              <span>Total Stok: <strong class="text-[var(--foreground)]">${formatNumber(totalUnits)} unit</strong></span>
+              <button onclick="filterInventoryByWarehouse(${wh.warehouse_id})" class="text-blue-500 hover:underline font-semibold">Tinjau →</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 2. Recent Traceability Stream in Overview
+    function renderRecentMovementsStream() {
+      const container = document.getElementById('recent-movements-stream');
+      const recent = DB.STOCK_MOVEMENT.slice(0, 4);
+
+      container.innerHTML = recent.map(m => {
+        const batch = getBatch(m.batch_id);
+        const prod = getProduct(batch.product_id);
+        const staff = getStaff(m.staff_id);
+
+        let typeBadge = '';
+        if (m.movement_type === 'INBOUND') {
+          typeBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">INBOUND</span>';
+        } else if (m.movement_type === 'OUTBOUND') {
+          typeBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/10 text-rose-500 border border-rose-500/20">FEFO OUT</span>';
+        } else if (m.movement_type === 'TRANSFER') {
+          typeBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-500 border border-blue-500/20">TRANSFER</span>';
+        } else {
+          typeBadge = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-500/10 text-purple-500 border border-purple-500/20">ADJUST</span>';
+        }
+
+        return `
+          <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] flex items-start justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                ${typeBadge}
+                <span class="font-mono text-[11px] font-bold text-[var(--foreground)]">${m.reference_no}</span>
+              </div>
+              <div class="text-xs font-semibold text-[var(--foreground)]">
+                ${prod.name}
+                <span class="font-mono text-[10px] text-[var(--muted-foreground)]">(${batch.batch_number})</span>
+              </div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">
+                Petugas: <strong>${staff.name}</strong> · ${m.movement_date.split(' ')[1]} WIB
+              </div>
+            </div>
+            <div class="text-right flex-shrink-0">
+              <div class="font-bold text-xs ${m.movement_type === 'OUTBOUND' ? 'text-rose-500' : 'text-[var(--foreground)]'}">
+                ${m.movement_type === 'OUTBOUND' ? '-' : '+'}${formatNumber(m.quantity)} ${prod.uom.split(' ')[0]}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 3. FEFO Queue Table in Overview
+    function renderOverviewFefoQueue() {
+      const tbody = document.getElementById('overview-fefo-tbody');
+      
+      // Combine inventory items, sort strictly by expiry date ASC
+      const fefoList = DB.INVENTORY.map(inv => {
+        const batch = getBatch(inv.batch_id);
+        const prod = getProduct(batch.product_id);
+        const wh = getWarehouse(inv.warehouse_id);
+        const daysLeft = calculateDaysLeft(batch.expiry_date);
+        return { ...inv, batch, prod, wh, daysLeft };
+      }).sort((a, b) => new Date(a.batch.expiry_date) - new Date(b.batch.expiry_date));
+
+      tbody.innerHTML = fefoList.slice(0, 6).map((item, idx) => {
+        let badge = '';
+        if (item.daysLeft <= 15) {
+          badge = '<span class="px-2 py-0.5 rounded text-[10px] font-black bg-rose-500/10 text-rose-500 border border-rose-500/30 animate-pulse">PRIORITAS 1 (SEGERA)</span>';
+        } else if (item.daysLeft <= 35) {
+          badge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-500 border border-amber-500/30">PRIORITAS 2 (FEFO)</span>';
+        } else {
+          badge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-500">AMAN (ROTASI REGULER)</span>';
+        }
+
+        return `
+          <tr class="hover:bg-[var(--card)]/80 transition-colors">
+            <td class="py-2.5 px-3 font-mono font-bold text-blue-500 text-center">#${idx + 1}</td>
+            <td class="py-2.5 px-3 font-mono font-semibold text-[var(--foreground)]">${item.batch.batch_number}</td>
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-[var(--foreground)]">${item.prod.name}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">${getCategory(item.prod.category_id).name}</div>
+            </td>
+            <td class="py-2.5 px-3 text-[var(--foreground)]">${item.wh.name}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-[var(--foreground)]">
+              ${formatNumber(item.quantity)} <span class="text-[10px] font-normal text-[var(--muted-foreground)]">${item.prod.uom.split(' ')[0]}</span>
+            </td>
+            <td class="py-2.5 px-3 font-mono font-semibold ${item.daysLeft <= 30 ? 'text-amber-500' : 'text-[var(--foreground)]'}">
+              ${item.batch.expiry_date}
+            </td>
+            <td class="py-2.5 px-3 font-bold ${item.daysLeft <= 30 ? 'text-rose-500' : 'text-emerald-500'}">
+              ${item.daysLeft} Hari Lagi
+            </td>
+            <td class="py-2.5 px-3">${badge}</td>
+            <td class="py-2.5 px-3 text-center">
+              <button onclick="prefillTransfer(${item.batch.batch_id}, ${item.wh.warehouse_id})" class="px-2.5 py-1 rounded bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 font-bold text-[11px] transition-colors">
+                Terbitkan
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 4. Full Inventory Table (Tab 2)
+    function renderInventoryTable(data = DB.INVENTORY) {
+      const tbody = document.getElementById('inventory-full-tbody');
+      document.getElementById('inv-filtered-count').innerText = data.length;
+
+      tbody.innerHTML = data.map(inv => {
+        const batch = getBatch(inv.batch_id);
+        const prod = getProduct(batch.product_id);
+        const cat = getCategory(prod.category_id);
+        const sup = getSupplier(batch.supplier_id);
+        const wh = getWarehouse(inv.warehouse_id);
+        const daysLeft = calculateDaysLeft(batch.expiry_date);
+        const isLowStock = inv.quantity < prod.min_stock_level;
+
+        let statusPill = '';
+        if (daysLeft <= 15) {
+          statusPill = '<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500/15 text-rose-500 border border-rose-500/30">Mendesak (&lt;15 Hari)</span>';
+        } else if (daysLeft <= 35) {
+          statusPill = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-500 border border-amber-500/30">Near Expiry FEFO</span>';
+        } else if (isLowStock) {
+          statusPill = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/15 text-purple-500 border border-purple-500/30">Stok &lt; Min Level</span>';
+        } else {
+          statusPill = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">Optimal</span>';
+        }
+
+        return `
+          <tr class="hover:bg-[var(--card)]/80 transition-colors">
+            <td class="py-3 px-3.5 font-mono font-bold text-blue-500">${batch.batch_number}</td>
+            <td class="py-3 px-3.5">
+              <div class="font-bold text-[var(--foreground)]">${prod.name}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">Valuasi: ${formatRupiah(prod.unit_price)}</div>
+            </td>
+            <td class="py-3 px-3.5 text-[var(--muted-foreground)]">${cat.name}</td>
+            <td class="py-3 px-3.5">
+              <div class="font-medium text-[var(--foreground)]">${wh.name}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">${wh.location.split(',')[0]}</div>
+            </td>
+            <td class="py-3 px-3.5 text-right font-bold ${isLowStock ? 'text-rose-500' : 'text-[var(--foreground)]'}">
+              ${formatNumber(inv.quantity)} <span class="text-[10px] font-normal text-[var(--muted-foreground)]">${prod.uom.split(' ')[0]}</span>
+            </td>
+            <td class="py-3 px-3.5 text-right text-[var(--muted-foreground)]">
+              ${formatNumber(prod.min_stock_level)}
+            </td>
+            <td class="py-3 px-3.5">
+              <div class="text-[var(--foreground)]">${sup.name}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">${sup.contact_person}</div>
+            </td>
+            <td class="py-3 px-3.5 font-mono text-[var(--muted-foreground)]">${batch.production_date}</td>
+            <td class="py-3 px-3.5 font-mono font-semibold ${daysLeft <= 35 ? 'text-amber-500 font-bold' : ''}">${batch.expiry_date}</td>
+            <td class="py-3 px-3.5">${statusPill}</td>
+            <td class="py-3 px-3.5 text-center">
+              <button onclick="prefillTransfer(${batch.batch_id}, ${wh.warehouse_id})" class="px-2.5 py-1 rounded-md bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 font-bold text-[11px] transition-colors">
+                Mutasi
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 5. Full Movements Table (Tab 3)
+    function renderMovementsTable(typeFilter = 'ALL') {
+      const tbody = document.getElementById('movements-full-tbody');
+      let data = DB.STOCK_MOVEMENT;
+      if (typeFilter !== 'ALL') {
+        data = data.filter(m => m.movement_type === typeFilter);
+      }
+
+      tbody.innerHTML = data.map(m => {
+        const batch = getBatch(m.batch_id);
+        const prod = getProduct(batch.product_id);
+        const staff = getStaff(m.staff_id);
+        const srcWh = m.source_warehouse_id ? getWarehouse(m.source_warehouse_id).name : '<span class="text-[var(--muted-foreground)]">Pemasok / Peternak Luar</span>';
+        const destWh = m.destination_warehouse_id ? getWarehouse(m.destination_warehouse_id).name : '<span class="text-[var(--muted-foreground)]">Distributor Pasar</span>';
+
+        let badge = '';
+        if (m.movement_type === 'INBOUND') {
+          badge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">INBOUND</span>';
+        } else if (m.movement_type === 'OUTBOUND') {
+          badge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/10 text-rose-500 border border-rose-500/20">OUTBOUND (FEFO)</span>';
+        } else if (m.movement_type === 'TRANSFER') {
+          badge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-500 border border-blue-500/20">TRANSFER</span>';
+        } else {
+          badge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-500/10 text-purple-500 border border-purple-500/20">ADJUSTMENT</span>';
+        }
+
+        return `
+          <tr class="hover:bg-[var(--card)]/80 transition-colors">
+            <td class="py-3 px-3.5 font-mono font-bold text-blue-500">${m.reference_no}</td>
+            <td class="py-3 px-3.5 text-[var(--muted-foreground)] font-mono">${m.movement_date}</td>
+            <td class="py-3 px-3.5">${badge}</td>
+            <td class="py-3 px-3.5">
+              <div class="font-bold text-[var(--foreground)]">${prod.name}</div>
+              <div class="font-mono text-[10px] text-blue-500">${batch.batch_number}</div>
+            </td>
+            <td class="py-3 px-3.5">
+              <div class="text-[var(--foreground)]">${srcWh} ➔ ${destWh}</div>
+            </td>
+            <td class="py-3 px-3.5 text-right font-bold ${m.movement_type === 'OUTBOUND' ? 'text-rose-500' : 'text-[var(--foreground)]'}">
+              ${m.movement_type === 'OUTBOUND' ? '-' : '+'}${formatNumber(m.quantity)} ${prod.uom.split(' ')[0]}
+            </td>
+            <td class="py-3 px-3.5">
+              <div class="font-semibold text-[var(--foreground)]">${staff.name}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">${staff.role}</div>
+            </td>
+            <td class="py-3 px-3.5 text-[var(--muted-foreground)] max-w-xs truncate" title="${m.notes}">
+              ${m.notes}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 6. Detailed Warehouse Cards (Tab 4)
+    function renderDetailedWarehouses() {
+      const container = document.getElementById('warehouses-detailed-grid');
+      container.innerHTML = DB.WAREHOUSE.map(wh => {
+        const pct = Math.round((wh.occupied / wh.capacity) * 100);
+        const invList = DB.INVENTORY.filter(i => i.warehouse_id === wh.warehouse_id);
+        const totalUnits = invList.reduce((sum, curr) => sum + curr.quantity, 0);
+
+        return `
+          <div class="p-5 rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-sm space-y-4">
+            <div class="flex items-start justify-between">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="font-bold text-base text-[var(--foreground)]">${wh.name}</h3>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">${wh.status}</span>
+                </div>
+                <p class="text-xs text-[var(--muted-foreground)] mt-1">${wh.location}</p>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold">
+                WH-0${wh.warehouse_id}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-xs pt-1">
+              <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+                <span class="text-[var(--muted-foreground)]">Total Unit Terdata</span>
+                <div class="text-lg font-bold text-[var(--foreground)] mt-0.5">${formatNumber(totalUnits)}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+                <span class="text-[var(--muted-foreground)]">Batch Aktif Terdaftar</span>
+                <div class="text-lg font-bold text-[var(--foreground)] mt-0.5">${invList.length} Batch FEFO</div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="text-[var(--muted-foreground)]">Tingkat Okupansi Fasilitas</span>
+                <span class="font-bold text-[var(--foreground)]">${pct}% (${formatNumber(wh.occupied)} / ${formatNumber(wh.capacity)} slot)</span>
+              </div>
+              <div class="w-full bg-[var(--background)] h-2 rounded-full overflow-hidden border border-[var(--border)]">
+                <div class="bg-blue-600 h-full rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </div>
+
+            <div class="pt-2 flex items-center justify-between text-xs border-t border-[var(--border)]">
+              <button onclick="filterInventoryByWarehouse(${wh.warehouse_id})" class="text-blue-500 font-bold hover:underline">
+                Lihat Semua Stok di Gudang Ini →
+              </button>
+              <span class="text-[11px] font-mono text-[var(--muted-foreground)]">ID: ${wh.warehouse_id}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- INTERACTIVE ACTIONS & FEFO ALGORITHM ---
+
+    function switchTab(tabId) {
+      const tabs = ['overview', 'inventory', 'movements', 'warehouses', 'transformation'];
+      tabs.forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabId) {
+          view.classList.remove('hidden');
+          btn.className = 'tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-blue-600 bg-blue-500/10 font-bold transition-all';
+        } else {
+          view.classList.add('hidden');
+          btn.className = 'tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--card)] transition-all';
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function applyInventoryFilters() {
+      const q = (document.getElementById('inv-search-input').value || '').toLowerCase();
+      const whId = document.getElementById('inv-filter-warehouse').value;
+      const catId = document.getElementById('inv-filter-category').value;
+      const statusFilter = document.getElementById('inv-filter-status').value;
+
+      let filtered = DB.INVENTORY.filter(inv => {
+        const batch = getBatch(inv.batch_id);
+        const prod = getProduct(batch.product_id);
+        const daysLeft = calculateDaysLeft(batch.expiry_date);
+
+        const matchesQuery = batch.batch_number.toLowerCase().includes(q) || prod.name.toLowerCase().includes(q);
+        const matchesWarehouse = whId === 'ALL' || inv.warehouse_id == whId;
+        const matchesCategory = catId === 'ALL' || prod.category_id == catId;
+        
+        let matchesStatus = true;
+        if (statusFilter === 'LOW_STOCK') {
+          matchesStatus = inv.quantity < prod.min_stock_level;
+        } else if (statusFilter === 'NEAR_EXPIRY') {
+          matchesStatus = daysLeft <= 30;
+        } else if (statusFilter === 'MID_EXPIRY') {
+          matchesStatus = daysLeft > 30 && daysLeft <= 60;
+        } else if (statusFilter === 'ACTIVE') {
+          matchesStatus = daysLeft > 60 && inv.quantity >= prod.min_stock_level;
+        }
+
+        return matchesQuery && matchesWarehouse && matchesCategory && matchesStatus;
+      });
+
+      renderInventoryTable(filtered);
+    }
+
+    function resetInventoryFilters() {
+      document.getElementById('inv-search-input').value = '';
+      document.getElementById('inv-filter-warehouse').value = 'ALL';
+      document.getElementById('inv-filter-category').value = 'ALL';
+      document.getElementById('inv-filter-status').value = 'ALL';
+      renderInventoryTable(DB.INVENTORY);
+    }
+
+    function filterInventory(status) {
+      switchTab('inventory');
+      document.getElementById('inv-filter-status').value = status;
+      applyInventoryFilters();
+    }
+
+    function filterInventoryByWarehouse(whId) {
+      switchTab('inventory');
+      document.getElementById('inv-filter-warehouse').value = whId;
+      applyInventoryFilters();
+    }
+
+    function filterMovementType(type) {
+      const btns = ['all', 'inbound', 'outbound', 'transfer', 'adj'];
+      const map = { ALL: 'all', INBOUND: 'inbound', OUTBOUND: 'outbound', TRANSFER: 'transfer', ADJUSTMENT: 'adj' };
+      
+      btns.forEach(b => {
+        const btnElem = document.getElementById(`mov-filter-${b}`);
+        if (b === map[type]) {
+          btnElem.className = 'mov-filter-btn text-xs px-3 py-1 rounded-lg bg-blue-600 text-white font-semibold';
+        } else {
+          btnElem.className = 'mov-filter-btn text-xs px-3 py-1 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        }
+      });
+
+      renderMovementsTable(type);
+    }
+
+    function handleGlobalSearch(query) {
+      if (!query || query.trim() === '') return;
+      switchTab('inventory');
+      document.getElementById('inv-search-input').value = query;
+      applyInventoryFilters();
+    }
+
+    // --- FEFO DISPATCH ASSISTANT ENGINE (GOAL 4) ---
+    let fefoPlan = [];
+
+    function openFefoAssistant() {
+      const modal = document.getElementById('modal-fefo');
+      const content = document.getElementById('modal-fefo-content');
+      
+      const select = document.getElementById('fefo-product-select');
+      select.innerHTML = DB.PRODUCT.map(p => `<option value="${p.product_id}">${p.name} (${p.uom})</option>`).join('');
+
+      runFefoCalculation();
+
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        content.classList.remove('scale-95', 'opacity-0');
+        content.classList.add('scale-100', 'opacity-100');
+      }, 10);
+    }
+
+    function closeFefoAssistant() {
+      const modal = document.getElementById('modal-fefo');
+      const content = document.getElementById('modal-fefo-content');
+      content.classList.remove('scale-100', 'opacity-100');
+      content.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+      }, 150);
+    }
+
+    function runFefoCalculation() {
+      const productId = parseInt(document.getElementById('fefo-product-select').value);
+      const prod = getProduct(productId);
+      const requiredQty = parseFloat(document.getElementById('fefo-qty-input').value) || 0;
+      document.getElementById('fefo-uom-tag').innerText = prod.uom.split(' ')[0];
+
+      // Find all batches of this product across all warehouses, sort by expiry ASC (FEFO)
+      let availableBatches = [];
+      DB.INVENTORY.forEach(inv => {
+        const batch = getBatch(inv.batch_id);
+        if (batch.product_id === productId && inv.quantity > 0) {
+          const wh = getWarehouse(inv.warehouse_id);
+          availableBatches.push({
+            inventory_id: inv.inventory_id,
+            warehouse_id: inv.warehouse_id,
+            warehouse_name: wh.name,
+            batch_id: batch.batch_id,
+            batch_number: batch.batch_number,
+            expiry_date: batch.expiry_date,
+            daysLeft: calculateDaysLeft(batch.expiry_date),
+            availableQty: inv.quantity
+          });
+        }
+      });
+
+      availableBatches.sort((a, b) => new Date(a.expiry_date) - new Date(b.expiry_date));
+
+      // Greedy allocation based on earliest expiry
+      let remaining = requiredQty;
+      fefoPlan = [];
+
+      for (let b of availableBatches) {
+        if (remaining <= 0) break;
+        const take = Math.min(b.availableQty, remaining);
+        fefoPlan.push({
+          ...b,
+          allocatedQty: take
+        });
+        remaining -= take;
+      }
+
+      const listContainer = document.getElementById('fefo-recommendation-list');
+      if (fefoPlan.length === 0) {
+        listContainer.innerHTML = `<div class="p-3 text-center text-[var(--muted-foreground)]">Stok produk ini tidak tersedia di gudang mana pun.</div>`;
+        return;
+      }
+
+      listContainer.innerHTML = fefoPlan.map((plan, idx) => `
+        <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] flex items-center justify-between text-xs">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-emerald-500">Alokasi #${idx + 1}: ${plan.batch_number}</span>
+              <span class="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-500 font-bold font-mono">Exp: ${plan.expiry_date} (${plan.daysLeft} hari lagi)</span>
+            </div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">
+              Lokasi Pengambilan: <strong>${plan.warehouse_name}</strong> (Stok Fisik Tersedia: ${formatNumber(plan.availableQty)})
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-xs font-black text-emerald-600 dark:text-emerald-400 font-mono">
+              Ambil: ${formatNumber(plan.allocatedQty)} ${prod.uom.split(' ')[0]}
+            </span>
+          </div>
+        </div>
+      `).join('');
+
+      if (remaining > 0) {
+        listContainer.innerHTML += `
+          <div class="p-2 text-rose-500 text-[11px] font-bold bg-rose-500/10 rounded-lg">
+            ⚠️ Perhatian: Total stok fisik masih kurang ${formatNumber(remaining)} ${prod.uom.split(' ')[0]} dari pesanan!
+          </div>
+        `;
+      }
+    }
+
+    function executeFefoDispatch() {
+      if (!fefoPlan || fefoPlan.length === 0) {
+        alert("Tidak ada batch yang dapat diterbitkan!");
+        return;
+      }
+
+      const productId = parseInt(document.getElementById('fefo-product-select').value);
+      const prod = getProduct(productId);
+
+      fefoPlan.forEach(p => {
+        // Record movement
+        const refNo = `FEFO-OUT-${Math.floor(1000 + Math.random() * 9000)}`;
+        DB.STOCK_MOVEMENT.unshift({
+          movement_id: DB.STOCK_MOVEMENT.length + 1001,
+          inventory_id: p.inventory_id,
+          batch_id: p.batch_id,
+          source_warehouse_id: p.warehouse_id,
+          destination_warehouse_id: null,
+          movement_type: "OUTBOUND",
+          quantity: p.allocatedQty,
+          movement_date: "2026-09-09 15:50",
+          reference_no: refNo,
+          staff_id: 1, // Hendra Pratama
+          notes: `Pengeluaran otomatis FEFO prioritas (Exp: ${p.expiry_date}) untuk DO Pesanan Pasar`
+        });
+
+        // Deduct inventory
+        let inv = DB.INVENTORY.find(i => i.inventory_id === p.inventory_id);
+        if (inv) {
+          inv.quantity -= p.allocatedQty;
+        }
+      });
+
+      closeFefoAssistant();
+      showToast(`Penerbitan FEFO berhasil! ${fefoPlan.length} batch telah dialokasikan.`);
+
+      // Refresh all UI
+      renderOverviewWarehouseCards();
+      renderRecentMovementsStream();
+      renderOverviewFefoQueue();
+      renderInventoryTable();
+      renderMovementsTable();
+      renderDetailedWarehouses();
+    }
+
+    function dispatchSpecificBatch(batchId) {
+      const batch = getBatch(batchId);
+      openFefoAssistant();
+      document.getElementById('fefo-product-select').value = batch.product_id;
+      runFefoCalculation();
+    }
+
+    // --- MODAL RECORDING NEW MOVEMENT ---
+    function openMovementModal() {
+      const modal = document.getElementById('modal-movement');
+      const content = document.getElementById('modal-movement-content');
+      
+      const batchSelect = document.getElementById('modal-m-batch');
+      batchSelect.innerHTML = DB.BATCH.map(b => {
+        const prod = getProduct(b.product_id);
+        return `<option value="${b.batch_id}">${b.batch_number} - ${prod.name} (Exp: ${b.expiry_date})</option>`;
+      }).join('');
+
+      const randomId = Math.floor(100 + Math.random() * 900);
+      document.getElementById('modal-m-ref').value = `TRX-20260909-${randomId}`;
+      document.getElementById('modal-m-qty').value = '';
+      document.getElementById('modal-m-notes').value = '';
+
+      updateSelectedBatchInfo();
+      toggleWarehouseFields();
+
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        content.classList.remove('scale-95', 'opacity-0');
+        content.classList.add('scale-100', 'opacity-100');
+      }, 10);
+    }
+
+    function prefillTransfer(batchId, srcWhId) {
+      openMovementModal();
+      document.getElementById('modal-m-type').value = 'TRANSFER';
+      document.getElementById('modal-m-batch').value = batchId;
+      document.getElementById('modal-m-src').value = srcWhId;
+      toggleWarehouseFields();
+      updateSelectedBatchInfo();
+    }
+
+    function closeMovementModal() {
+      const modal = document.getElementById('modal-movement');
+      const content = document.getElementById('modal-movement-content');
+      content.classList.remove('scale-100', 'opacity-100');
+      content.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+      }, 150);
+    }
+
+    function toggleWarehouseFields() {
+      const type = document.getElementById('modal-m-type').value;
+      const srcCol = document.getElementById('src-warehouse-col');
+      const destCol = document.getElementById('dest-warehouse-col');
+
+      if (type === 'INBOUND') {
+        srcCol.style.opacity = '0.35';
+        srcCol.style.pointerEvents = 'none';
+        destCol.style.opacity = '1';
+        destCol.style.pointerEvents = 'auto';
+      } else if (type === 'OUTBOUND') {
+        srcCol.style.opacity = '1';
+        srcCol.style.pointerEvents = 'auto';
+        destCol.style.opacity = '0.35';
+        destCol.style.pointerEvents = 'none';
+      } else {
+        srcCol.style.opacity = '1';
+        srcCol.style.pointerEvents = 'auto';
+        destCol.style.opacity = '1';
+        destCol.style.pointerEvents = 'auto';
+      }
+    }
+
+    function updateSelectedBatchInfo() {
+      const batchId = parseInt(document.getElementById('modal-m-batch').value);
+      const batch = getBatch(batchId);
+      const prod = getProduct(batch.product_id);
+      
+      const totalBatchStock = DB.INVENTORY
+        .filter(inv => inv.batch_id === batchId)
+        .reduce((sum, inv) => sum + inv.quantity, 0);
+
+      document.getElementById('modal-uom-label').innerText = prod.uom ? prod.uom.split(' ')[0] : 'Unit';
+      document.getElementById('modal-batch-hint').innerHTML = `
+        Total stok fisik batch ini di semua gudang: <strong>${formatNumber(totalBatchStock)} ${prod.uom}</strong> 
+        · Kadaluarsa: <span class="text-amber-500 font-bold">${batch.expiry_date} (${calculateDaysLeft(batch.expiry_date)} hari)</span>
+      `;
+    }
+
+    function submitNewMovement(e) {
+      e.preventDefault();
+      const type = document.getElementById('modal-m-type').value;
+      const ref = document.getElementById('modal-m-ref').value;
+      const batchId = parseInt(document.getElementById('modal-m-batch').value);
+      const srcWh = type === 'INBOUND' ? null : parseInt(document.getElementById('modal-m-src').value);
+      const destWh = type === 'OUTBOUND' ? null : parseInt(document.getElementById('modal-m-dest').value);
+      const qty = parseFloat(document.getElementById('modal-m-qty').value);
+      const staffId = parseInt(document.getElementById('modal-m-staff').value);
+      const notes = document.getElementById('modal-m-notes').value || 'Pencatatan mutasi sistem operasional';
+
+      if (type === 'TRANSFER' && srcWh === destWh) {
+        alert("Gudang Asal dan Gudang Tujuan tidak boleh sama untuk transfer antar gudang!");
+        return;
+      }
+
+      const newMovement = {
+        movement_id: DB.STOCK_MOVEMENT.length + 1001,
+        inventory_id: 501,
+        batch_id: batchId,
+        source_warehouse_id: srcWh,
+        destination_warehouse_id: destWh,
+        movement_type: type,
+        quantity: qty,
+        movement_date: "2026-09-09 15:55",
+        reference_no: ref,
+        staff_id: staffId,
+        notes: notes
+      };
+
+      DB.STOCK_MOVEMENT.unshift(newMovement);
+
+      // Adjust inventory table
+      if (type === 'TRANSFER') {
+        let srcInv = DB.INVENTORY.find(i => i.warehouse_id === srcWh && i.batch_id === batchId);
+        if (srcInv) srcInv.quantity = Math.max(0, srcInv.quantity - qty);
+        
+        let destInv = DB.INVENTORY.find(i => i.warehouse_id === destWh && i.batch_id === batchId);
+        if (destInv) {
+          destInv.quantity += qty;
+        } else {
+          DB.INVENTORY.push({
+            inventory_id: DB.INVENTORY.length + 501,
+            warehouse_id: destWh,
+            batch_id: batchId,
+            quantity: qty
+          });
+        }
+      } else if (type === 'INBOUND') {
+        let destInv = DB.INVENTORY.find(i => i.warehouse_id === destWh && i.batch_id === batchId);
+        if (destInv) {
+          destInv.quantity += qty;
+        } else {
+          DB.INVENTORY.push({
+            inventory_id: DB.INVENTORY.length + 501,
+            warehouse_id: destWh,
+            batch_id: batchId,
+            quantity: qty
+          });
+        }
+      } else if (type === 'OUTBOUND') {
+        let srcInv = DB.INVENTORY.find(i => i.warehouse_id === srcWh && i.batch_id === batchId);
+        if (srcInv) srcInv.quantity = Math.max(0, srcInv.quantity - qty);
+      }
+
+      closeMovementModal();
+      showToast(`Mutasi ${ref} (${type}) berhasil dicatat ke buku besar!`);
+
+      // Refresh UI
+      renderOverviewWarehouseCards();
+      renderRecentMovementsStream();
+      renderOverviewFefoQueue();
+      renderInventoryTable();
+      renderMovementsTable();
+      renderDetailedWarehouses();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').innerText = msg;
+      toast.classList.remove('translate-y-10', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-10', 'opacity-0');
+      }, 3500);
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      renderOverviewWarehouseCards();
+      renderRecentMovementsStream();
+      renderOverviewFefoQueue();
+      renderInventoryTable();
+      renderMovementsTable();
+      renderDetailedWarehouses();
+    });
+  </script>
+</body>
+</html>
